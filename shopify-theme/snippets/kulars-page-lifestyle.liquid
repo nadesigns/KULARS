@@ -1,0 +1,34 @@
+<!-- ============ COMING SOON ============ -->
+<section class="soon" data-section="coming-soon">
+  <div class="soon__media"><img src="{{ 'fan-hoodie-sit.webp' | asset_url }}" alt="" fetchpriority="high"></div>
+  <div class="soon__pattern" aria-hidden="true"></div>
+  <div class="soon__content wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Lifestyle</span></nav>
+    <p class="soon__badge"><i></i>Coming soon</p>
+    <h1 class="phero__title"><span class="line"><span class="split">Lifestyle</span></span></h1>
+    <p class="phero__lede">Casual clothing for off the pitch, made with the same values as the kit. The first KULARS lifestyle pieces are on the way.</p>
+    <form class="soon__form" method="post" action="/contact#notify" accept-charset="UTF-8">
+      <input type="hidden" name="form_type" value="customer">
+      <input type="hidden" name="utf8" value="&#10003;">
+      <input type="hidden" name="contact[tags]" value="lifestyle waitlist">
+      <label class="soon__field">
+        <span class="visually-hidden">Email</span>
+        <input type="email" name="contact[email]" placeholder="Your email" autocomplete="email" required>
+        <button type="submit"><span>Notify me</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </label>
+      <p class="soon__hint">Be first to see the drop. No spam, ever.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ MEANWHILE ============ -->
+<section class="soon-next wrap" aria-label="Shop the other collections">
+  <a href="/pages/teamwear" class="soon-next__item" data-reveal>
+    <img src="{{ 'jacket-turn.webp' | asset_url }}" alt="Player in the Kulars rain jacket" loading="lazy">
+    <span><small>Shop now</small><b>Sportswear</b></span>
+  </a>
+  <a href="/pages/accessories" class="soon-next__item" data-reveal>
+    <img src="{{ 'tw-backpack-black.webp' | asset_url }}" alt="Kulars club backpack" loading="lazy">
+    <span><small>Shop now</small><b>Accessories</b></span>
+  </a>
+</section>

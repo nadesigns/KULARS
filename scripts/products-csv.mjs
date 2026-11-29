@@ -16,7 +16,7 @@ const ctx = { window: {} };
 vm.runInNewContext(readFileSync(root + 'assets/js/data.js', 'utf8'), ctx);
 const D = ctx.window.KULARS_DATA;
 
-const COLLECTION = { teamwear: 'Teamwear', fanwear: 'Club Shop' };
+const COLLECTION = { teamwear: 'Teamwear', accessories: 'Accessories', fanwear: 'Club Shop' };
 const slug = s => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const cell = v => {
   const s = v == null ? '' : String(v);
@@ -29,11 +29,18 @@ const HEAD = ['Handle', 'Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'Publi
   'Variant Price', 'Variant Requires Shipping', 'Variant Taxable',
   'Image Src', 'Image Position', 'Image Alt Text', 'Variant Image', 'SEO Title', 'SEO Description', 'Status'];
 
+// PRODUCTS=pocket-shorts,beanie limits the file to those catalog ids
+const PICK = (process.env.PRODUCTS || '').split(',').filter(Boolean);
 const rows = [];
+const seen = new Set();
 for (const [key, cfg] of Object.entries(D.COLLECTIONS)) {
   if (ONLY && ONLY !== key) continue;
   for (const p of cfg.products) {
-    const handle = slug(p.name);
+    if (seen.has(p.id) || (PICK.length && !PICK.includes(p.id))) continue;
+    seen.add(p.id);
+    // a product sits in every collection that lists it (caps and scarves are in Accessories and the Club Shop)
+    const inColls = Object.entries(D.COLLECTIONS).filter(([, c]) => c.products.includes(p)).map(([k]) => COLLECTION[k]);
+    const handle = p.handle || slug(p.name);
     const imgs = [...new Set(p.variants.flatMap(v => [...v.imgs, ...(v.extra || [])]))];
     const lines = [];
     p.variants.forEach(v => p.sizes.forEach(size => lines.push({ v, size })));
@@ -50,7 +57,7 @@ for (const [key, cfg] of Object.entries(D.COLLECTIONS)) {
       };
       if (first) Object.assign(r, {
         Title: p.name, 'Body (HTML)': `<p>${p.desc}</p>`, Vendor: 'KULARS', Type: cfg.cats[p.cat],
-        Tags: [...new Set([COLLECTION[key], cfg.cats[p.cat], p.tag, D.NEEDS[p.need], `kulars:${p.id}`])].join(', '),
+        Tags: [...new Set([...inColls, cfg.cats[p.cat], p.tag, D.NEEDS[p.need], `kulars:${p.id}`])].join(', '),
         Published: 'TRUE', Status: 'active',
         'SEO Title': `${p.name} | Kulars`, 'SEO Description': p.desc
       });

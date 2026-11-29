@@ -23,6 +23,8 @@ PAGES = {
     'clubs': ('page.clubs', 'kulars-clubs'),
     'our-story': ('page.our-story', 'kulars-our-story'),
     'custom-kits': ('page.custom-kits', 'kulars-custom-kits'),
+    'accessories': ('page.accessories', 'kulars-accessories'),
+    'lifestyle': ('page.lifestyle', 'kulars-lifestyle'),
 }
 ROUTES = {p: '/' if p == 'index' else f'/pages/{p}' for p in PAGES}
 
@@ -78,13 +80,16 @@ def section_file(name, body):
 # live Shopify catalog for main.js, keyed by each product's kulars:<id> tag
 SHOP_CATALOG = """<script>window.KULARS_CART = {{ cart | json }};
 window.KULARS_SHOP = {
+{%- paginate collections.all.products by 250 -%}
 {%- for product in collections.all.products -%}
-  {%- assign kid = '' -%}
+  {%- assign kid = product.handle -%}
   {%- for tag in product.tags -%}{%- if tag contains 'kulars:' -%}{%- assign kid = tag | remove_first: 'kulars:' -%}{%- endif -%}{%- endfor -%}
-  {%- if kid != blank -%}
-  {{ kid | json }}: { "url": {{ product.url | json }}, "variants": [{%- for v in product.variants -%}{ "id": {{ v.id }}, "o": {{ v.options | json }}, "a": {{ v.available | json }}, "p": {{ v.price }} }{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}] },
-  {%- endif -%}
+  {{ kid | json }}: { "url": {{ product.url | json }}, "t": {{ product.title | json }}, "type": {{ product.type | json }}, "tags": {{ product.tags | json }},
+    "d": {{ product.description | strip_html | strip_newlines | truncatewords: 60 | json }}, "on": {{ product.options | json }},
+    "imgs": [{%- for img in product.images limit: 6 -%}{{ img | image_url: width: 900 | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}],
+    "variants": [{%- for v in product.variants -%}{ "id": {{ v.id }}, "o": {{ v.options | json }}, "a": {{ v.available | json }}, "p": {{ v.price }}{%- if v.featured_image -%}, "i": {{ v.featured_image | image_url: width: 900 | json }}{%- endif -%} }{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}] },
 {%- endfor -%}
+{%- endpaginate -%}
 };</script>
 """
 

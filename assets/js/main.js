@@ -4,6 +4,7 @@
    and each page module only runs when its section is on the page. Catalog lives in data.js. */
 (() => {
   const IMG = 'assets/img/';
+  const im = x => /^(https?:)?\/\//.test(x) ? x : IMG + x + '.webp';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const on = (el, ev, fn, opt) => el && el.addEventListener(ev, fn, opt);
@@ -22,13 +23,53 @@
   if (motion) { gsap.registerPlugin(ScrollTrigger); gsap.config({ nullTargetWarn: false }); }
 
   const D = window.KULARS_DATA;
-  const ALL = Object.fromEntries([...D.teamwear, ...D.fanwear].map(p => [p.id, p]));
+  const ALL = {};
+  Object.values(D.COLLECTIONS).forEach(c => c.products.forEach(p => { ALL[p.id] = p; }));
   let lenis = null;
 
-  // on Shopify the theme prints the live catalog (keyed by each product's kulars:<id> tag); prices follow the store
+  // on Shopify the theme prints the live catalog; catalog products (tagged kulars:<id>) take their prices from it
   const SHOP = window.KULARS_SHOP || null;
   if (SHOP) Object.entries(SHOP).forEach(([id, sp]) => { if (ALL[id] && sp.variants[0]) ALL[id].price = sp.variants[0].p / 100; });
-  const shopVariant = (id, color, size) => SHOP && SHOP[id] && SHOP[id].variants.find(v => v.o[0] === color && (v.o[1] || 'One size') === size);
+
+  // products that exist only in Shopify join the collection their tags name, under their product type,
+  // so new pieces and new categories show up without touching the code
+  const COLLECTION_TAGS = { teamwear: ['Sportswear', 'Teamwear'], accessories: ['Accessories'], fanwear: ['Club Shop'], lifestyle: ['Lifestyle'] };
+  const COLOR_HEX = { black: '#232323', white: '#f4f4f2', cream: '#efe6dc', sand: '#e4d8c3', tan: '#cdb894', beige: '#e4d8c3', brown: '#4a3026', orange: '#e8622a', rust: '#c4552d', wine: '#5a1f2a', burgundy: '#5a1f2a', maroon: '#5a1f2a', red: '#c62f2f', green: '#1f5a3c', sage: '#8fb5a0', mint: '#cfe6d6', olive: '#6b7040', navy: '#1f2540', blue: '#3b5bdb', grey: '#8a8f98', gray: '#8a8f98', charcoal: '#3a3d42', yellow: '#f2c230', volt: '#b8e04a', pink: '#e9a0b5', purple: '#6a4c93' };
+  const COLOR_FAM = { black: 'black', charcoal: 'black', white: 'white', cream: 'sand', sand: 'sand', tan: 'sand', beige: 'sand', brown: 'brown', orange: 'orange', rust: 'orange', wine: 'wine', burgundy: 'wine', maroon: 'wine', green: 'green', sage: 'green', mint: 'green', olive: 'green', volt: 'volt' };
+  const slug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function fromShop(id, sp) {
+    const ci = sp.on.findIndex(n => /colou?r/i.test(n)), si = sp.on.findIndex(n => /size/i.test(n));
+    const colors = ci < 0 ? [''] : [...new Set(sp.variants.map(v => v.o[ci]))];
+    const sizes = si < 0 ? ['One size'] : [...new Set(sp.variants.map(v => v.o[si]))];
+    const tags = sp.tags || [];
+    return {
+      id, shop: true, flat: true, _ci: ci, _si: si, name: sp.t, desc: sp.d || '', tag: sp.type || '',
+      cat: slug(sp.type) || 'more', price: sp.variants[0].p / 100, sizes,
+      need: tags.includes('Club Shop') ? 'supporters' : tags.includes('Accessories') ? 'matchday' : 'training',
+      variants: colors.map(c => {
+        const first = sp.variants.find(v => ci < 0 || v.o[ci] === c);
+        const word = c.toLowerCase().split(/[^a-z]+/).find(w => COLOR_HEX[w]);
+        const imgs = [...new Set([first && first.i, ...sp.imgs].filter(Boolean))];
+        return { c, hex: COLOR_HEX[word] || '#c9cbd3', fam: COLOR_FAM[word] || '', imgs: imgs.slice(0, 2), extra: imgs.slice(2) };
+      })
+    };
+  }
+  if (SHOP) Object.entries(SHOP).forEach(([id, sp]) => {
+    if (ALL[id] || !sp.t || !sp.variants.length) return;
+    const p = ALL[id] = fromShop(id, sp);
+    Object.entries(COLLECTION_TAGS).forEach(([key, tags]) => {
+      if (!(sp.tags || []).some(t => tags.includes(t))) return;
+      const c = D.COLLECTIONS[key] || (D.COLLECTIONS[key] = { products: [], cats: {} });
+      c.products.push(p);
+      if (!c.cats[p.cat]) c.cats[p.cat] = sp.type || 'More';
+    });
+  });
+  const shopVariant = (id, color, size) => {
+    const sp = SHOP && SHOP[id], p = ALL[id];
+    if (!sp) return null;
+    if (p && p.shop) return sp.variants.find(v => (p._ci < 0 || v.o[p._ci] === color) && (p._si < 0 || v.o[p._si] === size));
+    return sp.variants.find(v => v.o[0] === color && (v.o[1] || 'One size') === size);
+  };
 
   /* =========================================================
      PRODUCT CARD
@@ -42,8 +83,8 @@
       <article class="card" data-id="${p.id}" data-cat="${p.cat}" data-v="${vi}">
         <div class="card__media" data-cursor="View" data-open="${p.id}">
           ${p.flat ? '' : `<span class="card__tag">${p.tag}</span>`}
-          <img class="img-a" src="${IMG}${v.imgs[0]}.webp" alt="${p.name} in ${v.c}" loading="lazy">
-          <img class="img-b" src="${IMG}${v.imgs[1] || v.imgs[0]}.webp" alt="" loading="lazy" aria-hidden="true">
+          <img class="img-a" src="${im(v.imgs[0])}" alt="${p.name} in ${v.c}" loading="lazy">
+          <img class="img-b" src="${im(v.imgs[1] || v.imgs[0])}" alt="" loading="lazy" aria-hidden="true">
           <button class="card__quick" type="button" data-open="${p.id}">Quick add <span aria-hidden="true">+</span></button>
         </div>
         <div class="card__info">
@@ -63,8 +104,8 @@
     const card = sw.closest('.card'); const p = ALL[card.dataset.id]; const v = p.variants[+sw.dataset.v];
     $$('.sw', card).forEach(s => s.classList.toggle('is-active', s === sw));
     const a = $('.img-a', card), b = $('.img-b', card);
-    a.src = IMG + v.imgs[0] + '.webp'; a.alt = `${p.name} in ${v.c}`;
-    b.src = IMG + (v.imgs[1] || v.imgs[0]) + '.webp';
+    a.src = im(v.imgs[0]); a.alt = `${p.name} in ${v.c}`;
+    b.src = im(v.imgs[1] || v.imgs[0]);
     card.dataset.v = sw.dataset.v;
     if (motion) gsap.fromTo(a, { scale: 1.12, opacity: .4 }, { scale: 1, opacity: 1, duration: .8, ease: 'expo.out' });
   });
@@ -124,7 +165,7 @@
     $('#bagGive').textContent = total ? `$${(total * .05).toFixed(2)} of this order supports underprivileged football communities.` : '5% of every order supports underprivileged football communities.';
     $('#bagItems').innerHTML = bag.length ? bag.map((i, idx) => `
       <li class="bi">
-        <img src="${i.src || IMG + i.img + '.webp'}" alt="" class="${i.flat ? 'contain' : ''}">
+        <img src="${i.src || im(i.img)}" alt="" class="${i.flat ? 'contain' : ''}">
         <div>
           <h4>${i.name}</h4>
           <p>${i.sub || `${i.color} · ${i.size}`}</p>
@@ -202,7 +243,7 @@
   function paintQV() {
     const { p, v } = qvState; const variant = p.variants[v];
     const imgs = [...variant.imgs, ...(variant.extra || [])];
-    $('#qvGallery').innerHTML = imgs.map(src => `<img src="${IMG}${src}.webp" alt="${p.name}" class="${p.flat && src.startsWith('p-') ? 'contain' : ''}">`).join('');
+    $('#qvGallery').innerHTML = imgs.map(src => `<img src="${im(src)}" alt="${p.name}" class="${p.flat && (src.startsWith('p-') || p.shop) ? 'contain' : ''}">`).join('');
     $('#qvColor').textContent = variant.c;
     $('#qvSwatches').innerHTML = p.variants.map((x, i) => `<button type="button" class="sw${i === v ? ' is-active' : ''}" style="background:${x.hex}" data-qv="${i}" aria-label="${x.c}"></button>`).join('');
     if (SHOP) $$('#qvSizes [data-size]').forEach(b => { const sv = shopVariant(p.id, variant.c, b.dataset.size); b.classList.toggle('is-out', !sv || !sv.a); });
@@ -311,7 +352,7 @@
 
     // more from the same range, drawn with the site's own cards
     if (kp) {
-      const range = D.teamwear.includes(kp) ? D.teamwear : D.fanwear;
+      const range = (Object.values(D.COLLECTIONS).find(c => c.products.includes(kp)) || { products: [] }).products;
       const more = range.filter(x => x !== kp).slice(0, 4);
       if (more.length) { $('#pdpMoreGrid').innerHTML = more.map(x => cardHTML(x)).join(''); $('#pdpMore').hidden = false; }
     }
@@ -615,7 +656,7 @@
     // --- subcategory chips with thumbnails
     const thumb = k => { const p = products.find(x => x.cat === k); return p ? p.variants[0].imgs[p.flat ? 0 : 0] : ''; };
     $('#subcats').innerHTML = `<button type="button" class="subcat" data-sub="all"><span class="subcat__img subcat__img--all"><svg viewBox="0 0 160 188" fill="currentColor"><use href="#k-mark"/></svg></span><span>All</span></button>` +
-      Object.entries(cfg.cats).map(([k, label]) => `<button type="button" class="subcat" data-sub="${k}"><span class="subcat__img${products.find(x => x.cat === k)?.flat ? ' is-flat' : ''}"><img src="${IMG}${thumb(k)}.webp" alt="" loading="lazy"></span><span>${label}</span></button>`).join('');
+      Object.entries(cfg.cats).map(([k, label]) => `<button type="button" class="subcat" data-sub="${k}"><span class="subcat__img${products.find(x => x.cat === k)?.flat ? ' is-flat' : ''}"><img src="${im(thumb(k))}" alt="" loading="lazy"></span><span>${label}</span></button>`).join('');
 
     const pMin = $('#priceMin'), pMax = $('#priceMax');
     pMin.value = state.min; pMax.value = state.max;
@@ -757,7 +798,7 @@
      ========================================================= */
   const clubGrid = $('#clubGrid');
   if (clubGrid) {
-    $('#clubKit').innerHTML = D.teamwear.map(p => `<button type="button" class="kitchip" data-open="${p.id}"><img src="${IMG}${p.variants[0].imgs[0]}.webp" alt="">${p.name}</button>`).join('');
+    $('#clubKit').innerHTML = D.teamwear.map(p => `<button type="button" class="kitchip" data-open="${p.id}"><img src="${im(p.variants[0].imgs[0])}" alt="">${p.name}</button>`).join('');
     const st = { level: 'all', region: 'all', q: '' };
     $('#levelFilters').innerHTML = `<button type="button" data-level="all" aria-pressed="true">All levels</button>` +
       Object.entries(D.LEVELS).map(([k, l]) => `<button type="button" data-level="${k}" aria-pressed="false">${l}</button>`).join('');
@@ -772,7 +813,7 @@
       const empty = !list.length ? `<div class="ccard ccard--empty"><b>No ${st.level === 'all' ? '' : D.LEVELS[st.level].toLowerCase() + ' '}clubs yet</b><p>We're adding clubs every season. Yours could be the first.</p></div>` : '';
       clubGrid.innerHTML = list.map(c => `
         <article class="ccard">
-          <a href="${c.shop}" class="ccard__img" data-cursor="Shop"><img src="${IMG}${c.img}.webp" alt="${c.name} in Kulars kit" loading="lazy">${c.featured ? '<span class="m__tag">Featured club</span>' : ''}</a>
+          <a href="${c.shop}" class="ccard__img" data-cursor="Shop"><img src="${im(c.img)}" alt="${c.name} in Kulars kit" loading="lazy">${c.featured ? '<span class="m__tag">Featured club</span>' : ''}</a>
           <span class="ccard__level">${D.LEVELS[c.level]} · ${c.region}</span>
           <b>${c.name}</b>
           <p>${c.league}</p>
@@ -794,7 +835,7 @@
      ========================================================= */
   const bgrid = $('#builderGrid');
   if (bgrid) {
-    const all = [...D.teamwear, ...D.fanwear];
+    const all = [...new Set(Object.values(D.COLLECTIONS).flatMap(c => c.products))];
     const picks = new Set(store.get('kulars-brief', []).filter(id => ALL[id]));
     let need = 'all';
     $('#needFilters').innerHTML = `<button type="button" data-need="all" aria-pressed="true">All pieces <small>${all.length}</small></button>` +
@@ -804,7 +845,7 @@
       const list = all.filter(p => need === 'all' || p.need === need);
       bgrid.innerHTML = list.map(p => `
         <article class="bcard${picks.has(p.id) ? ' is-picked' : ''}${p.flat ? ' is-flat' : ''}" data-id="${p.id}">
-          <div class="bcard__img"><img src="${IMG}${p.variants[0].imgs[0]}.webp" alt="${p.name}" loading="lazy"></div>
+          <div class="bcard__img"><img src="${im(p.variants[0].imgs[0])}" alt="${p.name}" loading="lazy"></div>
           <span class="bcard__need">${D.NEEDS[p.need]}</span>
           <b>${p.name}</b>
           <button type="button" class="bcard__add" data-pick="${p.id}" aria-pressed="${picks.has(p.id)}"><span class="bcard__plus" aria-hidden="true"></span><span class="bcard__lbl">${picks.has(p.id) ? 'In your brief' : 'Add to brief'}</span></button>
@@ -816,8 +857,8 @@
       store.set('kulars-brief', ids);
       $('#trayCount').textContent = ids.length;
       $('#tray').classList.toggle('is-on', ids.length > 0);
-      $('#trayPicks').innerHTML = ids.slice(-5).map(id => `<img src="${IMG}${ALL[id].variants[0].imgs[0]}.webp" alt="${ALL[id].name}" class="${ALL[id].flat ? 'is-flat' : ''}">`).join('');
-      $('#briefList').innerHTML = ids.map(id => `<li><img src="${IMG}${ALL[id].variants[0].imgs[0]}.webp" alt="" class="${ALL[id].flat ? 'is-flat' : ''}"><span>${ALL[id].name}</span><button type="button" data-unpick="${id}" aria-label="Remove ${ALL[id].name}">×</button></li>`).join('');
+      $('#trayPicks').innerHTML = ids.slice(-5).map(id => `<img src="${im(ALL[id].variants[0].imgs[0])}" alt="${ALL[id].name}" class="${ALL[id].flat ? 'is-flat' : ''}">`).join('');
+      $('#briefList').innerHTML = ids.map(id => `<li><img src="${im(ALL[id].variants[0].imgs[0])}" alt="" class="${ALL[id].flat ? 'is-flat' : ''}"><span>${ALL[id].name}</span><button type="button" data-unpick="${id}" aria-label="Remove ${ALL[id].name}">×</button></li>`).join('');
       $('#briefEmpty').hidden = ids.length > 0;
       $('#f-pieces').value = ids.map(id => ALL[id].name).join(', ');
     }
@@ -1098,18 +1139,8 @@
     .from(fm.slice(4), { scaleY: 0, transformOrigin: '50% 0%', stagger: .08, ease: 'none' }, .15)
     .from(fw, { yPercent: 70, opacity: 0, stagger: .06, ease: 'none' }, .1);
 
-  /* ---------- CURSOR + MAGNETIC ---------- */
+  /* ---------- MAGNETIC BUTTONS ---------- */
   if (fine) {
-    const cur = $('#cursor'), lab = $('#cursorLabel');
-    const cx = gsap.quickTo(cur, 'x', { duration: .35, ease: 'power3' });
-    const cy = gsap.quickTo(cur, 'y', { duration: .35, ease: 'power3' });
-    window.addEventListener('mousemove', e => { cur.classList.add('is-on'); cx(e.clientX); cy(e.clientY); });
-    document.addEventListener('mouseleave', () => cur.classList.remove('is-on'));
-    document.addEventListener('mouseover', e => {
-      const t = e.target.closest('[data-cursor]');
-      if (t && !e.target.closest('.card__quick, .sw')) { lab.textContent = t.dataset.cursor; cur.classList.add('is-label'); }
-      else cur.classList.remove('is-label');
-    });
     $$('.magnetic').forEach(b => {
       const mx = gsap.quickTo(b, 'x', { duration: .6, ease: 'elastic.out(1,.4)' });
       const my = gsap.quickTo(b, 'y', { duration: .6, ease: 'elastic.out(1,.4)' });
