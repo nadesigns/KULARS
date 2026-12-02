@@ -1026,7 +1026,7 @@
     const titleChars = $$('.phero__title .ch, .shero__title .ch');
     gsap.set(titleChars, { yPercent: 115 });
     gsap.set('.crumbs, .phero__lede, .phero__ctas > *, .shero .eyebrow, .shero__scroll, .subcats, .toolbar', { y: 24, opacity: 0 });
-    gsap.set('.phero__media img', { scale: 1.25 });
+    gsap.set('.phero__media img', { scale: 1.08 });
     lenis.start(); if (location.hash) scrollToHash(location.hash, true);
     gsap.timeline({ onComplete: () => ScrollTrigger.refresh() })
       .from('main', { opacity: 0, duration: .5, ease: 'power2.out' }, 0)
@@ -1045,7 +1045,6 @@
       $('.hero').addEventListener('mousemove', e => { const nx = e.clientX / innerWidth - .5; hx(nx * -24); tx(nx * 18); });
     }
   }
-  if ($('.phero')) gsap.to('.phero__media img', { yPercent: 14, ease: 'none', scrollTrigger: { trigger: '.phero', start: 'top top', end: 'bottom top', scrub: true } });
 
   /* ---------- SHARED reveals ---------- */
   $$('.display').forEach(h => {

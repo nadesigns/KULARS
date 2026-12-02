@@ -1217,3 +1217,11 @@ a, button, summary, label, select, [role="button"] { touch-action: manipulation;
 }
 .coll--acc img { object-position: 18% 60%; }
 .coll--soon img { object-position: 50% 0%; }
+
+/* ---------- banner framing: keep faces and product in frame ---------- */
+@media (min-width: 641px) { .phero { min-height: clamp(460px, 72vh, 720px); } }
+.phero--teamwear .phero__media img { object-position: 50% 14%; }
+.phero--accessories .phero__media img { object-position: 50% 80%; }
+.coll--sport img { object-position: 50% 10%; }
+@media (max-width: 900px) { .coll { aspect-ratio: 1 / 1; } }
+@media (max-width: 640px) { .phero--accessories .phero__media img { object-position: 24% 80%; } }
