@@ -1215,7 +1215,7 @@ a, button, summary, label, select, [role="button"] { touch-action: manipulation;
   .soon__field button span { display: none; }
   .soon__field button { padding: 0 16px; }
 }
-.coll--acc img { object-position: 18% 60%; }
+.coll--acc img { object-position: 50% 0%; }
 .coll--soon img { object-position: 50% 0%; }
 
 /* ---------- banner framing: keep faces and product in frame ---------- */
