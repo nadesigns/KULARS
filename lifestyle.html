@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Big+Shoulders+Display:wght@600;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=14">
+<link rel="stylesheet" href="assets/css/main.css?v=15">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="page-lifestyle">
@@ -59,7 +59,7 @@
     <nav class="menu__nav" aria-label="Menu">
       <a href="teamwear.html"><span class="menu__t">Sportswear</span><span class="menu__d">Jerseys, training &amp; outerwear</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a href="accessories.html"><span class="menu__t">Accessories</span><span class="menu__d">Headwear, socks, bags &amp; more</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a href="lifestyle.html" aria-current="page"><span class="menu__t">Lifestyle</span><span class="menu__d">Coming soon</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a href="lifestyle.html" aria-current="page"><span class="menu__t">Lifestyle</span><span class="menu__d" data-stocked="lifestyle" data-stocked-text="Casual wear for off the pitch">Coming soon</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a href="clubs.html"><span class="menu__t">Clubs</span><span class="menu__d">The teams we kit</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a href="our-story.html"><span class="menu__t">Our Story</span><span class="menu__d">Unity, love &amp; respect</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a href="custom-kits.html"><span class="menu__t">Custom Kits</span><span class="menu__d">Kit your club for 2027</span><svg class="menu__arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
@@ -77,6 +77,71 @@
 
 <main id="top" class="page">
 
+<div class="stock-swap" data-show-when="lifestyle" hidden>
+<!-- ============ COLLECTION HERO ============ -->
+<section class="phero phero--lifestyle" data-section="collection-banner">
+  <div class="phero__media"><img src="assets/img/fan-hoodie-sit.webp" alt="" fetchpriority="high"></div>
+  <div class="phero__content wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Lifestyle</span></nav>
+    <h1 class="phero__title"><span class="line"><span class="split">Lifestyle</span></span></h1>
+    <p class="phero__lede">Casual clothing for off the pitch, made with the same values as the kit. Every piece you buy sends 5% back to the game.</p>
+  </div>
+</section>
+
+<!-- ============ COLLECTION ============ -->
+<section class="collection" id="collection" data-source="lifestyle" data-section="main-collection">
+  <div class="subcats wrap" id="subcats" aria-label="Categories"></div>
+
+  <div class="toolbar" id="toolbar">
+    <div class="toolbar__inner wrap">
+      <button class="toolbar__filter" type="button" id="filterToggle" aria-controls="filterPanel" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span class="toolbar__label">Filters</span><b id="filterCount" hidden>0</b>
+      </button>
+      <p class="toolbar__count" id="resultCount" aria-live="polite"></p>
+      <div class="toolbar__chips" id="activeChips"></div>
+      <label class="toolbar__sort">
+        <span>Sort</span>
+        <select id="sortSelect">
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price, low to high</option>
+          <option value="price-desc">Price, high to low</option>
+          <option value="name">Name, A to Z</option>
+        </select>
+      </label>
+      <div class="toolbar__view" role="group" aria-label="Grid density">
+        <button type="button" data-cols="2" aria-label="Two per row"><i></i><i></i></button>
+        <button type="button" data-cols="3" aria-label="Three per row" aria-pressed="true"><i></i><i></i><i></i></button>
+        <button type="button" data-cols="4" aria-label="Four per row"><i></i><i></i><i></i><i></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="collection__body wrap">
+    <aside class="fpanel" id="filterPanel" aria-label="Filters" data-lenis-prevent>
+      <div class="fpanel__head"><h2>Filters</h2><button type="button" class="fpanel__close" data-close-filters aria-label="Close filters">×</button></div>
+      <div class="fpanel__groups" id="filterGroups"></div>
+      <div class="fpanel__foot">
+        <button type="button" class="btn btn--ghost-dark btn--sm" id="clearAll">Clear all</button>
+        <button type="button" class="btn btn--dark btn--sm" data-close-filters id="showResults">Show results</button>
+      </div>
+    </aside>
+    <div class="fscrim" data-close-filters></div>
+
+    <div class="collection__results">
+      <div class="pgrid" id="pgrid"></div>
+      <div class="empty" id="emptyState" hidden>
+        <svg viewBox="0 0 160 188" fill="currentColor" aria-hidden="true"><use href="#k-mark"/></svg>
+        <h3>Nothing matches those filters</h3>
+        <p>Try a different size or color, or clear the filters to see the full range.</p>
+        <button type="button" class="btn btn--dark btn--sm" id="emptyClear"><span>Clear filters</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="stock-swap" data-hide-when="lifestyle">
 <!-- ============ COMING SOON ============ -->
 <section class="soon" data-section="coming-soon">
   <div class="soon__media"><img src="assets/img/fan-hoodie-sit.webp" alt="" fetchpriority="high"></div>
@@ -111,6 +176,7 @@
     <span><small>Shop now</small><b>Accessories</b></span>
   </a>
 </section>
+</div>
 
 </main>
 
@@ -194,6 +260,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="assets/js/data.js?v=11"></script>
-<script src="assets/js/main.js?v=11"></script>
+<script src="assets/js/main.js?v=15"></script>
 </body>
 </html>

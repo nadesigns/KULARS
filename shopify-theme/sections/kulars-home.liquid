@@ -76,14 +76,14 @@
       <span class="coll__cta">Shop accessories</span>
     </span>
   </a>
-  <a href="/pages/lifestyle" class="coll coll--soon" data-reveal>
+  <a href="/pages/lifestyle" class="coll coll--soon" data-stocked="lifestyle" data-stocked-unclass="coll--soon" data-reveal>
     <img src="{{ 'fan-hoodie-sit.webp' | asset_url }}" alt="Relaxed portrait in a Kulars hoodie" loading="lazy">
-    <span class="coll__badge">Coming soon</span>
+    <span class="coll__badge" data-hide-when="lifestyle">Coming soon</span>
     <span class="coll__body">
       <small class="coll__kicker">Collection</small>
       <b class="coll__name">Lifestyle</b>
-      <span class="coll__desc">Casual clothing for off the pitch. The first pieces land soon.</span>
-      <span class="coll__cta">Get a first look</span>
+      <span class="coll__desc" data-stocked="lifestyle" data-stocked-text="Casual clothing for off the pitch, made with the same values as the kit.">Casual clothing for off the pitch. The first pieces land soon.</span>
+      <span class="coll__cta" data-stocked="lifestyle" data-stocked-text="Shop lifestyle">Get a first look</span>
     </span>
   </a>
 </section>

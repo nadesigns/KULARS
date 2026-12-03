@@ -71,6 +71,17 @@
     return sp.variants.find(v => v.o[0] === color && (v.o[1] || 'One size') === size);
   };
 
+  // collections that launch later (Lifestyle) switch themselves on once Shopify has a product tagged for them:
+  // [data-show-when] appears, [data-hide-when] goes, [data-stocked-text] swaps its text, [data-stocked-unclass] drops a class
+  const stocked = key => !!(D.COLLECTIONS[key] && D.COLLECTIONS[key].products.length);
+  $$('[data-show-when]').forEach(el => { if (stocked(el.dataset.showWhen)) el.hidden = false; else el.remove(); });
+  $$('[data-hide-when]').forEach(el => { if (stocked(el.dataset.hideWhen)) el.remove(); });
+  $$('[data-stocked]').forEach(el => {
+    if (!stocked(el.dataset.stocked)) return;
+    if (el.dataset.stockedText) el.textContent = el.dataset.stockedText;
+    if (el.dataset.stockedUnclass) el.classList.remove(el.dataset.stockedUnclass);
+  });
+
   /* =========================================================
      PRODUCT CARD
      ========================================================= */

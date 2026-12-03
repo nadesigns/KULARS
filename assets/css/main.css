@@ -1225,3 +1225,6 @@ a, button, summary, label, select, [role="button"] { touch-action: manipulation;
 .coll--sport img { object-position: 50% 10%; }
 @media (max-width: 900px) { .coll { aspect-ratio: 1 / 1; } }
 @media (max-width: 640px) { .phero--accessories .phero__media img { object-position: 50% 20%; } }
+.stock-swap { display: contents; }
+.stock-swap[hidden] { display: none; }
+.phero--lifestyle .phero__media img { object-position: 50% 18%; }
